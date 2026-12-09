@@ -2,7 +2,7 @@
 {% block title %}Criar conta | Laura Silva{% endblock %}
 {% block content %}
 <section class="auth-shell">
-    <div class="auth-photo" style="background-image:url('{{ url_for('static', filename='images/trabalho4.jpeg') }}')"></div>
+    <div class="auth-photo" style="background-image:url('{{ url_for('static', filename='images/trabalho4.webp') }}')"></div>
     <div class="auth-panel">
         <img class="auth-logo" src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="Laura Silva">
         <span class="section-label">Primeiro acesso</span>
@@ -15,9 +15,9 @@
         <form method="post" class="form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label>Nome completo<input type="text" name="nome" required></label>
-            <label>WhatsApp<input type="text" name="whatsapp" placeholder="(81) 99999-9999" required></label>
-            <label>Senha<input type="password" name="senha" minlength="6" required></label>
-            <button class="btn primary wide" type="submit">Criar conta</button>
+            <label>WhatsApp<input type="tel" autocomplete="tel" name="whatsapp" placeholder="(81) 99999-9999" required></label>
+            <label>Endereço<input name="endereco" autocomplete="street-address" maxlength="180" required></label><label>E-mail<input type="email" name="email" autocomplete="email" maxlength="160" required></label><label>Senha<input type="password" name="senha" minlength="6" required></label>
+            <button class="btn primary wide" type="submit">Confirmar</button>
         </form>
         <p class="helper">Já tem conta? <a href="{{ url_for('login') }}">Entrar</a></p>
     </div>
