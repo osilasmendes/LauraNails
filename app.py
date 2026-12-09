@@ -281,8 +281,10 @@ def cadastro():
         nome = request.form.get("nome", "").strip()
         whatsapp = request.form.get("whatsapp", "").strip()
         senha = request.form.get("senha", "")
+        email = request.form.get("email", "").strip()
+        endereco = request.form.get("endereco", "").strip()
 
-        if not nome or not whatsapp or len(senha) < 6:
+        if not nome or not whatsapp or len(senha) < 6 or not endereco or len(endereco) > 180 or len(email) > 160 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
             flash("Preencha todos os dados corretamente.", "erro")
             return redirect(url_for("cadastro"))
 
@@ -293,6 +295,8 @@ def cadastro():
         usuario = Usuario(
             nome=nome,
             whatsapp=whatsapp,
+            email=email,
+            endereco=endereco,
             senha_hash=generate_password_hash(senha),
             perfil="cliente"
         )
