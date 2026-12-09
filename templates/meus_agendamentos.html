@@ -14,7 +14,7 @@
             <span class="status">{{ item.status }}</span>
         </div>
         {% if cancelavel %}
-        <form method="post" action="{{ url_for('cancelar', id=item.id) }}">
+        <form method="post" action="{{ url_for('cancelar', id=item.id) }}" onsubmit="return confirm('Deseja cancelar este agendamento?')">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="cancel-btn">Cancelar</button>
         </form>
@@ -26,16 +26,16 @@
 {% block content %}
 <main class="dashboard">
     <header class="dash-head">
-        <h1>Meus agendamentos</h1>
+        <h1>Olá, {{ session.get("nome") }}!</h1>
         <a href="{{ url_for('agendar') }}" class="btn primary">Novo agendamento</a>
     </header>
-    {% if whatsapp_url %}
+    <style>.client-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0}.client-menu a,.client-menu button{display:grid;place-items:center;min-height:86px;border:1px solid #d6a9b7;border-radius:16px;background:#fff5f7;color:#71384b;text-align:center;padding:12px;font-size:16px;text-decoration:none}.client-menu button:disabled{opacity:.65}.client-cancel{display:block;margin:12px 0;text-align:center}</style><a class="btn outline client-cancel" href="#agenda">Cancelar agendamento</a><div class="client-menu"><a href="#agenda">Minha agenda</a><button disabled>Shopping · Bloqueado</button><a href="{{ url_for('perfil_cliente') }}">Meu perfil</a><button disabled>Carteirinha · Bloqueada</button></div>{% if whatsapp_url %}
     <div class="booking-notice">
         <strong>Seu horário está reservado.</strong>
         <a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">Avisar a Laura pelo WhatsApp</a>
     </div>
     {% endif %}
-    <section class="history-section">
+    <section class="history-section" id="agenda">
         <h2>Próximos horários</h2>
         {% if proximos %}{{ lista(proximos, true) }}{% else %}<p>Você ainda não tem horários marcados.</p>{% endif %}
     </section>
