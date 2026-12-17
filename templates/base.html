@@ -67,5 +67,5 @@
 
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 {% block scripts %}{% endblock %}
-</body>
+{% if session.get('perfil') == 'cliente' %}<style>body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}.pwa-nav{position:fixed;bottom:0;left:0;right:0;z-index:1000;display:flex;justify-content:space-around;background:#fff8f6;border-top:1px solid #ead5da;padding:10px 4px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #754b5314}.pwa-nav a{display:grid;justify-items:center;gap:4px;color:#754b53;text-decoration:none;font-size:11px;text-align:center}.pwa-nav svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.6}</style><nav class="pwa-nav" aria-label="Menu do aplicativo">{% for endpoint,label,shape in [('meus_agendamentos','Início','M3 11 L12 3 L21 11 V21 H15 V14 H9 V21 H3 Z'),('agendar','Agenda','M3 5 H21 V21 H3 Z M3 10 H21 M8 2 V8 M16 2 V8'),('carteira','Carteira','M3 5 H21 V20 H3 Z M21 10 H15 V15 H21'),('perfil_cliente','Minha conta','M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 M4 22 Q4 14 12 14 Q20 14 20 22'),('excluir_conta','Excluir conta','M4 6 H20 M9 6 V3 H15 V6 M6 6 L7 21 H17 L18 6 M10 10 V17 M14 10 V17')] %}<a href="{{ url_for(endpoint) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ shape }}"/></svg>{{ label }}</a>{% endfor %}</nav>{% endif %}</body>
 </html>
