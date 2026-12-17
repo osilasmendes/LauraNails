@@ -75,6 +75,7 @@ class Agendamento(db.Model):
     data = db.Column(db.String(10), nullable=False)
     horario = db.Column(db.String(5), nullable=False)
     observacao = db.Column(db.String(500))
+    motivo_cancelamento = db.Column(db.String(500))
     forma_pagamento = db.Column(db.String(30))
     valor_original = db.Column(db.String(30))
     desconto_aplicado = db.Column(db.String(30))
@@ -202,6 +203,7 @@ def admin_required(view):
 
 COLUNAS_LEGADAS = {
     "agendamento": {
+        "motivo_cancelamento": "VARCHAR(500)",
         "forma_pagamento": "VARCHAR(30)",
         "valor_original": "VARCHAR(30)",
         "desconto_aplicado": "VARCHAR(30)",
@@ -332,7 +334,7 @@ def contexto_acesso():
 @app.before_request
 def validar_csrf():
     if request.method == "POST" and request.endpoint in {
-        "login", "cadastro", "google_vincular", "google_completar", "agendar", "cancelar"
+        "login", "cadastro", "google_vincular", "google_completar", "agendar", "cancelar", "reagendar", "excluir_conta"
     }:
         esperado = session.get("csrf_token")
         recebido = request.form.get("csrf_token", "")
@@ -808,13 +810,14 @@ def agendar():
             horario=horario,
             observacao=observacao,
             forma_pagamento=forma_pagamento,
+            status="Confirmado",
         )
         db.session.add(novo)
         db.session.commit()
 
         flash("Agendamento realizado com sucesso!", "sucesso")
 
-        return redirect(url_for("meus_agendamentos", reserva=novo.id))
+        return avisar_whatsapp(novo, "Novo agendamento confirmado")
 
     return render_template(
         "agendar.html",
@@ -859,6 +862,7 @@ def meus_agendamentos():
 @app.route("/cancelar/<int:id>", methods=["POST"])
 @login_required
 def cancelar(id):
+    bloquear_agenda()
     item = Agendamento.query.get_or_404(id)
     if session.get("perfil") != "admin" and item.usuario_id != session["usuario_id"]:
         flash("Você não pode alterar esse agendamento.", "erro")
@@ -870,11 +874,76 @@ def cancelar(id):
         flash("Esse horário já está no histórico.", "aviso")
         return redirect(url_for("meus_agendamentos"))
 
+    motivo = request.form.get("motivo", "").strip()
+    if session.get("perfil") != "admin" and (not motivo or len(motivo) > 500):
+        flash("Informe o motivo do cancelamento.", "erro")
+        return redirect(url_for("meus_agendamentos"))
+    item.motivo_cancelamento = motivo[:500]
     item.status = "Cancelado"
     db.session.commit()
+    if session.get("perfil") != "admin":
+        return avisar_whatsapp(item, "Agendamento cancelado", motivo)
     flash("Agendamento cancelado.", "sucesso")
     return redirect(url_for("admin" if session.get("perfil") == "admin" else "meus_agendamentos"))
 
+
+
+def avisar_whatsapp(item, acao, detalhe=""):
+    data = "/".join(reversed(item.data.split("-")))
+    mensagem = f"{acao}\nCliente: {session.get('nome')}\nReserva: {item.id}\nServiço: {item.servico}\nData: {data}\nHorário: {item.horario}\nValor: {item.valor}\n{detalhe}"
+    return redirect("https://wa.me/5581983066312?text=" + quote(mensagem))
+
+@app.route("/reagendar/<int:id>", methods=["GET", "POST"])
+@login_required
+def reagendar(id):
+    if request.method == "POST":
+        bloquear_agenda()
+    item = Agendamento.query.get_or_404(id)
+    if item.usuario_id != session["usuario_id"] or session.get("perfil") != "cliente":
+        abort(403)
+    if item.status not in ("Agendado", "Confirmado") or f"{item.data} {item.horario}" <= agora_recife():
+        abort(400)
+    if request.method == "POST":
+        data = request.form.get("data", "")
+        hora = request.form.get("horario", "")
+        if hora not in horarios_para_data(data) or f"{data} {hora}" <= agora_recife() or horario_ocupado(data, hora, item.id):
+            flash("Horário indisponível. Escolha outro.", "erro")
+            return redirect(url_for("reagendar", id=id))
+        anterior = f"Horário anterior: {item.data} às {item.horario}"
+        item.data, item.horario, item.status = data, hora, "Confirmado"
+        db.session.commit()
+        return avisar_whatsapp(item, "Agendamento reagendado", anterior)
+    return render_template("reagendar.html", item=item, hoje=agora_recife()[:10])
+
+@app.get("/carteira")
+@login_required
+def carteira():
+    if session.get("perfil") != "cliente":
+        abort(403)
+    itens = Agendamento.query.filter_by(usuario_id=session["usuario_id"]).order_by(Agendamento.data.desc()).all()
+    return render_template("carteira.html", itens=itens)
+
+@app.route("/excluir-conta", methods=["GET", "POST"])
+@login_required
+def excluir_conta():
+    if session.get("perfil") != "cliente":
+        abort(403)
+    if request.method == "POST":
+        bloquear_agenda()
+        usuario = db.session.get(Usuario, session["usuario_id"])
+        if not usuario or not check_password_hash(usuario.senha_hash, request.form.get("senha", "")):
+            flash("Senha inválida.", "erro")
+            return redirect(url_for("excluir_conta"))
+        if Agendamento.query.filter_by(usuario_id=usuario.id).filter(Agendamento.status.in_(["Agendado", "Confirmado"]), (Agendamento.data + " " + Agendamento.horario) > agora_recife()).first():
+            flash("Cancele os próximos agendamentos antes de excluir a conta.", "aviso")
+            return redirect(url_for("meus_agendamentos"))
+        for modelo in (ContaGoogle, Avaliacao, Agendamento):
+            modelo.query.filter_by(usuario_id=usuario.id).delete(synchronize_session=False)
+        db.session.delete(usuario)
+        db.session.commit()
+        session.clear()
+        return redirect(url_for("inicio"))
+    return render_template("excluir_conta.html")
 
 @app.route("/admin")
 @admin_required
