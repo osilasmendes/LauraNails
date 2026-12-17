@@ -52,7 +52,7 @@
             <button class="btn primary wide" type="submit" id="confirmar-reserva" disabled>Confirmar agendamento</button>
             <noscript><p>Ative o JavaScript no navegador para usar o calendário.</p></noscript>
         </section>
-    </form>
+    </form><dialog id="resumo-reserva"><h2>Confirme seu agendamento</h2><p id="resumo-texto" style="white-space:pre-line"></p><button type="button" id="voltar-reserva" class="btn outline">Voltar</button> <button type="button" id="enviar-reserva" class="btn primary">Confirmar e abrir WhatsApp</button></dialog><script>const form=document.getElementById("booking-form"),modal=document.getElementById("resumo-reserva");let aprovado=false;form.addEventListener("submit",e=>{if(aprovado)return;e.preventDefault();const dados=new FormData(form);document.getElementById("resumo-texto").textContent=[form.elements.servico.selectedOptions[0].textContent.trim(),dados.get("data").split("-").reverse().join("/"),dados.get("horario")].join("\\n");modal.showModal()});document.getElementById("voltar-reserva").onclick=()=>modal.close();document.getElementById("enviar-reserva").onclick=()=>{aprovado=true;modal.close();form.requestSubmit()};</script>
 </main>
 {% endblock %}
 {% block scripts %}
